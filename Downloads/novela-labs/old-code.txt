@@ -1,0 +1,278 @@
+<?php get_header(); global $retina; ?>
+    <div class="row feature_img">
+        <div class="boxed single_wrap">
+            <div class="columns column_3">
+                <aside>
+                    <?php
+                        $postid = get_the_id();
+                        
+                        // Check if this post has a parent
+                        $parent_id = wp_get_post_parent_id($postid);
+                        
+                        // Get the thumbnail - try current post first, then parent
+                        $thumb_id = get_post_thumbnail_id($postid);
+                        
+                        // If no featured image on child, get parent's featured image
+                        if (!$thumb_id && $parent_id) {
+                            $thumb_id = get_post_thumbnail_id($parent_id);
+                        }
+                        
+                        if ($retina) { $size = 'retina'; } else { $size = 'normal'; } 
+                        $alt = get_post_meta($thumb_id, '_wp_attachment_image_alt', true);
+                        $images = wp_get_attachment_image_src($thumb_id, $size);
+                    ?>
+                        <?php if ($images) : ?>
+                        <div class="feature_img_wrap">
+                            <img src='<?php echo $images[0];?>' alt="<?php echo $alt; ?>" />
+                        </div>
+                        <?php endif; ?>
+                </aside>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="boxed feature_body single_wrap single_fg">
+            <?php if (have_posts()) : while (have_posts()) : the_post(); ?>
+                <?php
+                $theid = get_the_id();
+                $postid = get_the_id();
+                $parent_id = wp_get_post_parent_id($postid);
+                if (!$parent_id) {
+                    $parent_id = $postid;
+                }
+                $parent_post = get_post($parent_id);
+                $parent_title = $parent_post->post_title;
+                $is_child = ($parent_id != $postid);
+
+                // Controls toolkit nav visibility and related widget behavior.
+                // Update this one line if parent pages ever get toolkit nav too.
+                $show_toolkit_nav = $is_child;
+
+                // Get custom fields
+                $tips = get_post_meta($postid, 'tip', true);
+                $research = get_post_meta($postid, 'research', true);
+                $supported = get_post_meta($postid, 'supported', true);
+                ?>
+
+                <div class="columns column_9">
+
+                    <?php if ($show_toolkit_nav) : ?>
+                    <!-- Mobile Toolkit Navigation (shown on mobile, hidden on desktop) -->
+                    <div class="widget toolkit_navigation toolkit_navigation_mobile" style="display: none;">
+                        <div class="toolkit_sidebar_header" style="background-color: var(--main-color); color: white; border-radius: 8px 8px 0 0;">
+                            <a href="<?php echo get_permalink($parent_id); ?>" style="color: white; text-decoration: none; display: block; padding: 20px;">
+                                <span style="display: flex; align-items: center;">
+                                    <span style="margin-right: 10px;">←</span>
+                                    <span style="font-size: 14px;">Back to toolkit</span>
+                                </span>
+                                <h2 style="color: white; margin-top: 15px; font-size: 24px; line-height: 1.3; margin-bottom: 0;">
+                                    <?php echo esc_html($parent_title); ?>
+                                </h2>
+                            </a>
+                        </div>
+                        <div class="toolkit_sidebar_children" style="background-color: var(--accent-background); padding: 0; border-radius: 0 0 8px 8px; overflow: hidden;">
+                            <?php
+                                $args = array(
+                                    'post_type' => 'tool',
+                                    'post_parent' => $parent_id,
+                                    'orderby' => 'date',
+                                    'order' => 'ASC',
+                                    'posts_per_page' => -1
+                                );
+                                $children = new WP_Query($args);
+                                if ($children->have_posts()) :
+                                    while ($children->have_posts()) : $children->the_post();
+                                        $is_current = (get_the_ID() == $postid) ? ' current-page' : '';
+                            ?>
+                                        <div class="toolkit_child_item<?php echo $is_current; ?>" style="border-bottom: 1px solid #ddd;">
+                                            <a href="<?php the_permalink(); ?>" style="display: block; padding: 20px; color: #333; text-decoration: none; font-size: 16px; <?php echo ($is_current) ? 'background-color: var(--main-color); color: #fff; font-weight: 600; border-left: 4px solid #003950;' : ''; ?>">
+                                                <?php the_title(); ?>
+                                            </a>
+                                        </div>
+                            <?php
+                                    endwhile;
+                                    wp_reset_postdata();
+                                endif;
+                            ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <div class="article_content">
+
+                        <!-- Print-only header -->
+                        <div class="print-header">
+                            <img src="https://dev.civicdesign.org/wp-content/uploads/2023/02/CCD-Fingerprint_250px-Blue.png" alt="Center for Civic Design" class="print-logo" />
+                            <h1><?php the_title(); ?></h1>
+                        </div>
+                        <hr class="print-rule" />
+                        <div class="print-url"><?php
+                            $url = preg_replace('#^https?://#', '', get_permalink());
+                            if (strpos($url, 'www.') !== 0) {
+                                $url = 'www.' . $url;
+                            }
+                            echo $url;
+                        ?></div>
+
+                        <?php if ($show_toolkit_nav) : ?>
+                        <!-- Print-only toolkit navigation -->
+                        <div class="widget toolkit_navigation toolkit_navigation_desktop">
+                            <div class="toolkit_sidebar_header">
+                                <a href="<?php echo get_permalink($parent_id); ?>">
+                                    <span><span>←</span> <span>Back to toolkit</span></span>
+                                    <h2><?php echo esc_html($parent_title); ?></h2>
+                                </a>
+                            </div>
+                            <div class="toolkit_sidebar_children">
+                                <?php
+                                    $args = array(
+                                        'post_type' => 'tool',
+                                        'post_parent' => $parent_id,
+                                        'orderby' => 'date',
+                                        'order' => 'ASC',
+                                        'posts_per_page' => -1
+                                    );
+                                    $children = new WP_Query($args);
+                                    if ($children->have_posts()) :
+                                        while ($children->have_posts()) : $children->the_post();
+                                            $is_current = (get_the_ID() == $postid) ? ' current-page' : '';
+                                ?>
+                                            <div class="toolkit_child_item<?php echo $is_current; ?>">
+                                                <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
+                                            </div>
+                                <?php
+                                        endwhile;
+                                        wp_reset_postdata();
+                                    endif;
+                                ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- Screen-only h1 -->
+                        <h1 class="screen-title"><?php the_title(); ?></h1>
+
+                        <button class="print-btn" onclick="window.print()"><img src="https://civicdesign.org/wp-content/uploads/2026/03/CCD-Icon-Print-Blue9.png" alt="Print" style="width: 20px; height: 20px; position: relative; top: 4px;" /> Print this page</button>
+
+                        <?php the_content(); ?>
+
+                        <!-- Print + conditionally screen: research + supported at bottom -->
+                        <?php if (!empty($research)) : ?>
+                        <div class="print-bottom-widget print-research <?php echo $show_toolkit_nav ? 'screen-bottom-widget' : ''; ?>">
+                            <h2 class="widget_title">Research behind this guide</h2>
+                            <?php echo apply_filters('the_content', $research); ?>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($supported)) : ?>
+                        <div class="print-bottom-widget print-supported <?php echo $show_toolkit_nav ? 'screen-bottom-widget' : ''; ?>">
+                            <h2 class="widget_title">Supported by</h2>
+                            <?php echo apply_filters('the_content', $supported); ?>
+                        </div>
+                        <?php endif; ?>
+
+                    </div>
+                    <?php comments_template(); ?>
+                </div>
+
+                <?php endwhile; endif; ?>
+
+                <div class="columns column_3">
+                    <aside>
+                        <?php
+                        // Re-declare variables here since we're outside the main loop
+                        $postid = get_the_id();
+                        $parent_id = wp_get_post_parent_id($postid);
+                        if (!$parent_id) {
+                            $parent_id = $postid;
+                        }
+                        $parent_post = get_post($parent_id);
+                        $parent_title = $parent_post->post_title;
+                        $is_child = ($parent_id != $postid);
+
+                        // Mirror the same logic as above — update here too if the condition changes
+                        $show_toolkit_nav = $is_child;
+
+                        $tips = get_post_meta($postid, 'tip', true);
+                        $research = get_post_meta($postid, 'research', true);
+                        $supported = get_post_meta($postid, 'supported', true);
+                        ?>
+
+                        <?php if ($show_toolkit_nav) : ?>
+                        <!-- Desktop Toolkit Navigation (screen only) -->
+                        <div class="widget toolkit_navigation toolkit_navigation_desktop_screen">
+                            <div class="toolkit_sidebar_header" style="background-color: var(--main-color); color: white; border-radius: 8px 8px 0 0;">
+                                <a href="<?php echo get_permalink($parent_id); ?>" style="color: white; text-decoration: none; display: block; padding: 20px;">
+                                    <span style="display: flex; align-items: center;">
+                                        <span style="margin-right: 10px;">←</span>
+                                        <span style="font-size: 14px;">Back to toolkit</span>
+                                    </span>
+                                    <h2 style="color: white; margin-top: 15px; font-size: 24px; line-height: 1.3; margin-bottom: 0;">
+                                        <?php echo esc_html($parent_title); ?>
+                                    </h2>
+                                </a>
+                            </div>
+                            <div class="toolkit_sidebar_children" style="background-color: var(--accent-background); padding: 0; border-radius: 0 0 8px 8px; overflow: hidden;">
+                                <?php
+                                    $args = array(
+                                        'post_type' => 'tool',
+                                        'post_parent' => $parent_id,
+                                        'orderby' => 'date',
+                                        'order' => 'ASC',
+                                        'posts_per_page' => -1
+                                    );
+                                    $children = new WP_Query($args);
+                                    if ($children->have_posts()) :
+                                        while ($children->have_posts()) : $children->the_post();
+                                            $is_current = (get_the_ID() == $postid) ? ' current-page' : '';
+                                ?>
+                                            <div class="toolkit_child_item<?php echo $is_current; ?>" style="border-bottom: 1px solid #ddd;">
+                                                <a href="<?php the_permalink(); ?>" style="display: block; padding: 20px; color: #333; text-decoration: none; font-size: 16px; <?php echo ($is_current) ? 'background-color: var(--main-color); color: #fff; font-weight: 600; border-left: 4px solid #003950;' : ''; ?>">
+                                                    <?php the_title(); ?>
+                                                </a>
+                                            </div>
+                                <?php
+                                        endwhile;
+                                        wp_reset_postdata();
+                                    endif;
+                                ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($tips)) : ?>
+                        <div class="widget">
+                            <div class="tips_inner">
+                                <?php echo $tips; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($research)) : ?>
+                        <div class="widget <?php echo $show_toolkit_nav ? 'screen-only-widget child-sidebar-widget' : ''; ?>">
+                            <div class="research_inner">
+                                <h2 class="widget_title">Research behind this guide</h2>
+                                <?php echo apply_filters('the_content', $research); ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($supported)) : ?>
+                        <div class="widget <?php echo $show_toolkit_nav ? 'screen-only-widget child-sidebar-widget' : ''; ?>">
+                            <div class="supported_inner">
+                                <h2 class="widget_title">Supported by</h2>
+                                <?php echo apply_filters('the_content', $supported); ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (function_exists('dynamic_sidebar') && dynamic_sidebar('Field Guide single page widgets')) : else : ?>
+                        <?php endif; ?>
+                    </aside>
+                </div>
+
+        </div>
+    </div>
+    <div class="print-footer-text">This research is licensed under a Creative Commons Attribution-Noncommercial 4.0 International License. You are free to share and adapt for non-commercial purposes. If you share, cite the Center for Civic Design as the source. If you have questions about applying this work, contact director@civicdesign.org</div>
+    <div></div>
+    <?php get_footer(); ?>
