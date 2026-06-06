@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="90 Days" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <title>90 Days of Knowing Yourself</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #e8e8f0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top, 20px) 24px env(safe-area-inset-bottom, 24px);
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .day-badge {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7c83fd;
+      background: rgba(124, 131, 253, 0.12);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .theme-tag {
+      font-size: 12px;
+      color: #aaa;
+      font-style: italic;
+    }
+
+    .question {
+      font-size: 20px;
+      line-height: 1.55;
+      font-weight: 400;
+      color: #e8e8f0;
+      min-height: 80px;
+    }
+
+    .progress-bar-track {
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c83fd, #a78bfa);
+      border-radius: 2px;
+      transition: width 0.6s ease;
+    }
+
+    .complete-btn {
+      background: linear-gradient(135deg, #7c83fd, #a78bfa);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 18px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.2s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .complete-btn:active {
+      opacity: 0.85;
+      transform: scale(0.98);
+    }
+
+    .complete-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      transform: none;
+    }
+
+    .done-state {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .done-state h2 {
+      font-size: 22px;
+      margin-bottom: 10px;
+      color: #a78bfa;
+    }
+
+    .done-state p {
+      color: #888;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .reset-btn {
+      background: none;
+      border: 1px solid #333;
+      color: #666;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:active { opacity: 0.6; }
+
+    .checkmark-anim {
+      display: none;
+      font-size: 48px;
+      text-align: center;
+      animation: popIn 0.4s ease;
+    }
+
+    @keyframes popIn {
+      0%   { transform: scale(0.5); opacity: 0; }
+      70%  { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="card" id="app">
+  <div class="header">
+    <span class="day-badge" id="dayBadge">Day 1</span>
+    <span class="progress-text" id="progressText">0 / 90</span>
+  </div>
+  <div class="theme-tag" id="themeTag"></div>
+  <div class="question" id="questionText"></div>
+  <div class="checkmark-anim" id="checkmark">✓</div>
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <button class="complete-btn" id="completeBtn" onclick="markComplete()">Mark Complete</button>
+</div>
+
+<script>
+const QUESTIONS = [
+  { day: 1,  theme: "Power",        text: "What does weakness look like to you, and why does it bother you?" },
+  { day: 2,  theme: "Values",       text: "When have your principles and your self-interest pulled in opposite directions?" },
+  { day: 3,  theme: "Work",         text: "What does ambition feel like for you — fuel, pressure, hunger, something else?" },
+  { day: 4,  theme: "Origins",      text: "What's a story your family tells about you that you're not sure is true?" },
+  { day: 5,  theme: "Body & Time",  text: "What does a genuinely good day feel like, from waking to sleeping?" },
+  { day: 6,  theme: "Power",        text: "What's a risk you took that paid off, and one you didn't take that you regret?" },
+  { day: 7,  theme: "Becoming",     text: "What's a question about yourself you've been avoiding?" },
+  { day: 8,  theme: "Origins",      text: "Walk someone through the house or place you grew up in, room by room. What does the layout tell you about that family?" },
+  { day: 9,  theme: "Work",         text: "What's a skill you've let die that you miss?" },
+  { day: 10, theme: "People",       text: "Who knows a version of you no one else does?" },
+  { day: 11, theme: "Power",        text: "How do you behave when you have power over someone? When someone has it over you?" },
+  { day: 12, theme: "Pain & Repair",text: "When have you been the one who caused the damage?" },
+  { day: 13, theme: "Becoming",     text: "What do you want said about you when you're not in the room?" },
+  { day: 14, theme: "Values",       text: "What's a belief you hold mostly because it's useful, not because you're sure it's true?" },
+  { day: 15, theme: "Becoming",     text: "Who were you five years ago, and what would surprise that person about now?" },
+  { day: 16, theme: "Values",       text: "What's a line you wouldn't cross even if no one would ever know?" },
+  { day: 17, theme: "People",       text: "Who do you owe an apology to, and what's stopping you?" },
+  { day: 18, theme: "Values",       text: "Where do you draw the line between who you are and what you do?" },
+  { day: 19, theme: "Joy",          text: "What reliably delights you that you'd feel slightly silly explaining?" },
+  { day: 20, theme: "Inner World",  text: "Describe a part of yourself you keep hidden from almost everyone." },
+  { day: 21, theme: "Work",         text: "What would you do with your days if money were handled, forever?" },
+  { day: 22, theme: "Becoming",     text: "What are you still becoming?" },
+  { day: 23, theme: "Work",         text: "Talk about a piece of work you're proud of that nobody else cares about." },
+  { day: 24, theme: "Body & Time",  text: "How do you handle being sick, tired, or weak?" },
+  { day: 25, theme: "Power",        text: "When have you been brave, and did it feel like bravery at the time?" },
+  { day: 26, theme: "Values",       text: "Talk through what you actually believe happens when you die." },
+  { day: 27, theme: "Pain & Repair",text: "Talk about a loss you're still carrying." },
+  { day: 28, theme: "Origins",      text: "What did your parents worry about, and how much of that worry did you absorb?" },
+  { day: 29, theme: "People",       text: "What kind of person are you when you're in love? Is it someone you like?" },
+  { day: 30, theme: "Origins",      text: "What did you learn about money, work, or security before you had words for it?" },
+  { day: 31, theme: "Body & Time",  text: "If you knew you had ten healthy years left, what changes immediately?" },
+  { day: 32, theme: "Power",        text: "Where in your life are you playing it too safe?" },
+  { day: 33, theme: "Inner World",  text: "What would you have to admit is true if you stopped defending yourself for fifteen minutes?" },
+  { day: 34, theme: "Joy",          text: "What did you love as a kid that you've quietly kept loving?" },
+  { day: 35, theme: "Inner World",  text: "Describe the gap between how you come across and how you actually feel." },
+  { day: 36, theme: "Power",        text: "What are you protecting when you get defensive?" },
+  { day: 37, theme: "Pain & Repair",text: "What would you go back and say to yourself during your worst stretch?" },
+  { day: 38, theme: "People",       text: "Talk about a time someone saw you more clearly than you saw yourself." },
+  { day: 39, theme: "Body & Time",  text: "Talk about your energy: what fills the tank, and what drains it?" },
+  { day: 40, theme: "Joy",          text: "What's your taste — in anything — and how did you come to it?" },
+  { day: 41, theme: "Body & Time",  text: "Describe your relationship with your own body right now, honestly." },
+  { day: 42, theme: "Joy",          text: "When do you feel most playful, and who gets to see it?" },
+  { day: 43, theme: "Pain & Repair",text: "Describe a failure that turned out to matter, for better or worse." },
+  { day: 44, theme: "Origins",      text: "What's the earliest memory you trust is actually yours, and why do you think that one survived?" },
+  { day: 45, theme: "Body & Time",  text: "How do you feel about getting older — the actual physical fact of it?" },
+  { day: 46, theme: "Joy",          text: "Describe the last time you lost track of time doing something for no reason." },
+  { day: 47, theme: "Body & Time",  text: "When did your body know something before your mind caught up?" },
+  { day: 48, theme: "Joy",          text: "What's a small ritual that means more to you than it probably should?" },
+  { day: 49, theme: "Power",        text: "Talk about a fight you're glad you had." },
+  { day: 50, theme: "People",       text: "What do you do when someone you care about disappoints you?" },
+  { day: 51, theme: "Origins",      text: "Who were you at age ten? Talk about that kid like he's a separate person." },
+  { day: 52, theme: "Work",         text: "What are you actually good at — not what you're supposed to say, what you know?" },
+  { day: 53, theme: "Power",        text: "What makes you angry in a way that surprises you?" },
+  { day: 54, theme: "Work",         text: "What's the difference between the work you do and the work you wish you were known for?" },
+  { day: 55, theme: "Inner World",  text: "Talk about a contradiction you live with — two things you believe that don't fit together." },
+  { day: 56, theme: "Origins",      text: "What was expected of you growing up — spoken and unspoken?" },
+  { day: 57, theme: "Becoming",     text: "What would you want a child of yours — real or imagined — to know about how to live?" },
+  { day: 58, theme: "Values",       text: "What did you used to be certain about that you've since let go of?" },
+  { day: 59, theme: "Pain & Repair",text: "What do you do with grief — where does it go in you?" },
+  { day: 60, theme: "Inner World",  text: "What's something you pretend not to care about, but do — badly?" },
+  { day: 61, theme: "Joy",          text: "Describe something you own that you'd run back into a fire for." },
+  { day: 62, theme: "Values",       text: "Is there something you treat as sacred? Describe it without irony." },
+  { day: 63, theme: "Joy",          text: "Talk through a meal you'd cook for the people you love — and why that one." },
+  { day: 64, theme: "Body & Time",  text: "Describe a place where you've felt completely at home in your own skin." },
+  { day: 65, theme: "Becoming",     text: "What do you hope is still true about you in twenty years?" },
+  { day: 66, theme: "Work",         text: "What are you building toward, and would the version of you from ten years ago recognize it?" },
+  { day: 67, theme: "Inner World",  text: "What story do you tell yourself about why your life is the way it is?" },
+  { day: 68, theme: "Pain & Repair",text: "Who have you forgiven, and who can't you?" },
+  { day: 69, theme: "Body & Time",  text: "What's your relationship with time — abundant, scarce, racing, dragging?" },
+  { day: 70, theme: "Origins",      text: "Which family member are you most afraid of becoming, and which do you hope to become?" },
+  { day: 71, theme: "People",       text: "Describe a friendship that ended. What actually happened, versus what you tell yourself happened?" },
+  { day: 72, theme: "Pain & Repair",text: "What's the hardest thing you've lived through, and who were you on the other side of it?" },
+  { day: 73, theme: "Values",       text: "What's a value you hold that's cost you something real?" },
+  { day: 74, theme: "People",       text: "Describe someone you've drifted from that you still think about." },
+  { day: 75, theme: "Inner World",  text: "When you can't sleep, where does your mind go?" },
+  { day: 76, theme: "People",       text: "Walk through the people you'd call if something went badly wrong at 3am. Why those people?" },
+  { day: 77, theme: "Work",         text: "Describe a moment you wanted to quit something — and whether you did." },
+  { day: 78, theme: "Becoming",     text: "If your life were a story, what chapter are you in — and what's it called?" },
+  { day: 79, theme: "Origins",      text: "What's something everyone in your family believed that you no longer do?" },
+  { day: 80, theme: "Values",       text: "What do you think a good life requires? Make the case out loud." },
+  { day: 81, theme: "Joy",          text: "What do you find beautiful that other people seem to walk right past?" },
+  { day: 82, theme: "Pain & Repair",text: "Talk about a time you were genuinely betrayed, or did the betraying." },
+  { day: 83, theme: "People",       text: "What do you need from the people closest to you that you've never asked for directly?" },
+  { day: 84, theme: "Becoming",     text: "What have these recordings shown you about yourself that you didn't expect?" },
+  { day: 85, theme: "Inner World",  text: "What's the fear that runs underneath the smaller, daily fears?" },
+  { day: 86, theme: "Pain & Repair",text: "What's a regret you've made peace with — and one you haven't?" },
+  { day: 87, theme: "Work",         text: "When you're doing your best work, what does it feel like in your body?" },
+  { day: 88, theme: "Power",        text: "Describe your relationship with control — where you need it, and where you can't have it." },
+  { day: 89, theme: "Inner World",  text: "What do you want that you're a little ashamed to want?" },
+  { day: 90, theme: "Becoming",     text: "After all of this — who are you? Take the whole fifteen minutes." },
+];
+
+const STORAGE_KEY = '90days_completed';
+
+function getCompleted() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveCompleted(arr) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+function getCurrentIndex() {
+  const completed = getCompleted();
+  // Find first question not completed
+  for (let i = 0; i < QUESTIONS.length; i++) {
+    if (!completed.includes(i)) return i;
+  }
+  return -1; // all done
+}
+
+function render() {
+  const idx = getCurrentIndex();
+  const completed = getCompleted();
+  const doneCount = completed.length;
+
+  document.getElementById('progressText').textContent = `${doneCount} / 90`;
+  document.getElementById('progressFill').style.width = `${(doneCount / 90) * 100}%`;
+  document.getElementById('checkmark').style.display = 'none';
+
+  if (idx === -1) {
+    // All done
+    document.getElementById('dayBadge').style.display = 'none';
+    document.getElementById('themeTag').style.display = 'none';
+    document.getElementById('questionText').style.display = 'none';
+    document.getElementById('completeBtn').style.display = 'none';
+    document.getElementById('app').innerHTML += `
+      <div class="done-state">
+        <h2>All 90 days complete.</h2>
+        <p>You showed up every day and answered the hard ones.<br>That's not nothing.</p>
+        <button class="reset-btn" onclick="resetAll()">Start over</button>
+      </div>`;
+    return;
+  }
+
+  const q = QUESTIONS[idx];
+  document.getElementById('dayBadge').textContent = `Day ${q.day}`;
+  document.getElementById('themeTag').textContent = q.theme;
+  document.getElementById('questionText').textContent = q.text;
+  document.getElementById('completeBtn').disabled = false;
+  document.getElementById('completeBtn').textContent = 'Mark Complete';
+}
+
+function markComplete() {
+  const idx = getCurrentIndex();
+  if (idx === -1) return;
+
+  const completed = getCompleted();
+  if (!completed.includes(idx)) completed.push(idx);
+  saveCompleted(completed);
+
+  const btn = document.getElementById('completeBtn');
+  btn.disabled = true;
+  btn.textContent = 'Done ✓';
+
+  const ck = document.getElementById('checkmark');
+  ck.style.display = 'block';
+
+  setTimeout(() => {
+    ck.style.display = 'none';
+    render();
+  }, 800);
+}
+
+function resetAll() {
+  if (confirm('Reset all progress and start from Day 1?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
